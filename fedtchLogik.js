@@ -1,3 +1,4 @@
+/** Loads client data from Firebase, falling back to local storage on error. */
 async function initClientsData() {
   try {
     const existing = await loadData("clientData");
@@ -17,6 +18,7 @@ async function initClientsData() {
   }
 }
 
+/** Debounces saves to Firebase, falling back to local storage on failure. */
 function scheduleSave() {
   if (scheduleSave._t) clearTimeout(scheduleSave._t);
   if (!scheduleSave.debounceMs) scheduleSave.debounceMs = 500;
@@ -37,6 +39,7 @@ function scheduleSave() {
 }
 
 
+/** Cancels any pending debounced save and saves to Firebase immediately. */
 async function forceSaveNow() {
   // evtl. laufenden Debounce abbrechen, dann sofort speichern
   if (scheduleSave && scheduleSave._t) {

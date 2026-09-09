@@ -1,3 +1,4 @@
+/** Persists all client lists to the browser's local storage as JSON. */
 function saveAllToLocalStorage() {
     const data = {
         clients,
@@ -10,6 +11,7 @@ function saveAllToLocalStorage() {
     localStorage.setItem("clientData", JSON.stringify(data));
 }
 
+/** Loads all client lists from local storage and replaces the in-memory arrays. */
 function loadAllFromLocalStorage() {
     const rawData = localStorage.getItem("clientData");
     if (!rawData) return;

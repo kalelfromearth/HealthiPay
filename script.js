@@ -5,11 +5,13 @@ const paymentCompleteClients = [];
 const trashClients = [];
 const archivClients = [];
 
+/** Removes the first occurrence of an item from an array, if present. */
 function removeFromArray(arr, item) {
     const i = arr.indexOf(item);
     if (i > -1) arr.splice(i, 1);
 }
 
+/** Removes a client from every list it might currently belong to. */
 function removeFromAll(item) {
     removeFromArray(clients, item);
     removeFromArray(notPayingClients, item);
@@ -18,7 +20,7 @@ function removeFromAll(item) {
     removeFromArray(archivClients, item);
 }
 
-
+/** Persists all client lists to Firebase under the "clientData" path. */
 async function saveAllToFirebase() {
     const data = {
         clients,
@@ -30,6 +32,7 @@ async function saveAllToFirebase() {
     await putData("clientData", data); // kommt aus firebase.js
 }
 
+/** Loads all client lists from Firebase and replaces the in-memory arrays. */
 async function loadAllFromFirebase() {
     const data = await loadData("clientData");
     if (!data) return;
@@ -48,6 +51,7 @@ async function loadAllFromFirebase() {
 }
 
 
+/** Bootstraps the app: loads data and renders every list. */
 async function init() {
     await initClientsData(); // zieht Firebase oder schreibt initiale Daten
     updateDateTime();
@@ -59,6 +63,7 @@ async function init() {
 }
 
 
+/** Schedules a save and re-renders all five client list views. */
 function updateAllViewsAndSave() {
     scheduleSave();
     renderClient();
@@ -69,10 +74,13 @@ function updateAllViewsAndSave() {
 }
 
 
+/** Reads the current value of an input element by id, or "" if missing. */
 function getInputValue(id) {
     const input = document.getElementById(id);
     return input ? input.value : "";
 }
+
+/** Reads the new-client form and adds the client to the "not paying" list. */
 function moveClientInClient() {
     const clientName = getInputValue("name_of_client");
     const amountDue = getInputValue("received_facture");
@@ -92,29 +100,7 @@ function moveClientInClient() {
     updateAllViewsAndSave();
 }
 
-// ALte Version
-/* function moveClientInClient() {
-    const nameOfClientInput = document.getElementById("name_of_client");
-    const clientName = nameOfClientInput.value;
-    const receivedFactureInput = document.getElementById("received_facture");
-    const amountDue = receivedFactureInput.value;
-    const dueFactureInput = document.getElementById("due_facture");
-    const amountReceived = dueFactureInput.value;
-    const dateForPayingInput = document.getElementById("date_for_paying");
-    const dueDate = dateForPayingInput.value;
-    if (!contollInputFields(clientName, amountDue, amountReceived, dueDate)) return;
-    const newClient = {
-        clientName, amountDue, amountReceived, dueDate
-    };
-    clients.push(newClient);
-    console.log("Klient Aufname ins system", clients);
-    notPayingClients.push(newClient);
-    console.log("Klient not paye ", notPayingClients);
-    updateAllViewsAndSave()
-}
- */
-
-
+/** Marks a "not paying" client as paid and moves it to the paid list. */
 function moveToPaying(notPayingIndex) {
   const isPayingInputRef = document.getElementById(`is_paying_${notPayingIndex}`);
   const isPaying = isPayingInputRef.value;
@@ -133,6 +119,7 @@ function moveToPaying(notPayingIndex) {
 }
 
 
+/** Moves a paid client to the trash list. */
 function moveToTrash(paymentCompleteIndex) {
   const client = paymentCompleteClients[paymentCompleteIndex];
   removeFromAll(client);
@@ -142,6 +129,7 @@ function moveToTrash(paymentCompleteIndex) {
 }
 
 
+/** Moves a paid client to the archiv list. */
 function moveToArchiv(paymentCompleteIndex) {
   const client = paymentCompleteClients[paymentCompleteIndex];
   removeFromAll(client);
@@ -151,6 +139,7 @@ function moveToArchiv(paymentCompleteIndex) {
 }
 
 
+/** Moves a trashed client back to the paid list. */
 function moveFromTrashtoPaid(trashIndex) {
   const client = trashClients[trashIndex];
   removeFromAll(client);
@@ -160,6 +149,7 @@ function moveFromTrashtoPaid(trashIndex) {
 }
 
 
+/** Moves a trashed client to the archiv list. */
 function moveFromTrashToArchiv(trashIndex) {
   const client = trashClients[trashIndex];
   removeFromAll(client);
@@ -169,6 +159,7 @@ function moveFromTrashToArchiv(trashIndex) {
 }
 
 
+/** Moves an archived client back to the trash list. */
 function moveFromArchivToTrash(archivIndex) {
   const client = archivClients[archivIndex];
   removeFromAll(client);
@@ -178,6 +169,7 @@ function moveFromArchivToTrash(archivIndex) {
 }
 
 
+/** Moves an archived client back to the paid list. */
 function moveFromArchivToPayed(archivIndex) {
   const client = archivClients[archivIndex];
   removeFromAll(client);
@@ -186,6 +178,7 @@ function moveFromArchivToPayed(archivIndex) {
   updateAllViewsAndSave();
 }
 
+/** Permanently deletes a trashed client after user confirmation. */
 function deleteFromTrash(trashIndex) {
     if (!confirm("Willst du diesen Eintrag endgültig löschen?")) {
         return; // Abbruch wenn der User "Abbrechen" klickt
@@ -201,6 +194,7 @@ function deleteFromTrash(trashIndex) {
 }
 
 
+/** Validates that all required client fields are filled and numeric where needed. */
 function contollInputFields(clientName, amountDue, amountReceived, dueDate,) {
     if (
         clientName.trim() === "" ||
@@ -219,6 +213,7 @@ function contollInputFields(clientName, amountDue, amountReceived, dueDate,) {
 }
 
 
+/** Writes the current date and time into the header's date/time box. */
 function updateDateTime() {
     let date = document.getElementById("date_time");
     let dateActuelle = new Date();

@@ -6,8 +6,13 @@
   <title>MyHealthiPay</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <link rel="icon" type="image/png" href="./assets/image/logo.png">
+  <link rel="icon" type="image/png" href="./assets/image/iconheader.png">
   <link rel="stylesheet" type="text/css" href="style.css">
+
+  <!-- PWA: Manifest, Theme-Farbe, iOS-Icon -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#2f6690">
+  <link rel="apple-touch-icon" href="./assets/image/icon-192.png">
 
   <!-- 2) Vorlagen/HTML-Templates -->
   <script src="template.js"></script>
@@ -24,40 +29,68 @@
 
   <!-- 6) Rendering/UI/Event-Handler -->
   <script src="render.js"></script>
+
+  <!-- 7) Bearbeitungsmodus für bestehende Klienten-Karten -->
+  <script src="edit.js"></script>
+
+  <!-- 8) PWA: Service-Worker-Registrierung -->
+  <script src="pwa.js"></script>
+
+  <!-- 9) QR-Rechnung-Scanner: jsQR-Fallback + Scan-Logik -->
+  <script src="assets/vendor/jsQR.js"></script>
+  <script src="scanner.js"></script>
 </head>
 
 
-<body onload="">
+<body>
     <div id="wrapper_box" class="wrapper_style">
         <header id="header_content" class="header_style">
-            <img class="icon_header" src="./assets/image/iconheader.png" alt="Icon Header">
+            <img class="icon_header" src="./assets/image/iconheader.png" alt="">
             <p class="title_name">HealthiPay</p>
-            <div id="date_time" class="date_box"></div>
+            <div id="date_time" class="date_box" role="status"></div>
 
             <div class="search_btn_box">
-                <button class="btn_login">Login</button>
+                <button type="button" class="btn btn--ghost">Login</button>
+                <label for="search_field" class="sr-only">Klienten durchsuchen</label>
                 <input id="search_field" class="input_search_field" type="text" placeholder="search">
-                <button type="button" id="submit_search" class="btn_style">SEARCH</button>
+                <button type="button" id="submit_search" class="btn btn--primary">SEARCH</button>
             </div>
 
-            <img class="icon_header" src="./assets/image/iconheader.png" alt="Icon Header">
+            <img class="icon_header" src="./assets/image/iconheader.png" alt="">
         </header>
 
+        <main>
+            <section aria-labelledby="new_client_heading">
+                <h2 id="new_client_heading" class="sr-only">Neuen Klienten anlegen</h2>
+                <div id="client"></div>
+            </section>
 
+            <section class="section" aria-labelledby="not_paying_heading">
+                <div id="client_not_paying"></div>
+            </section>
 
+            <section class="section" aria-labelledby="paid_heading">
+                <div id="completed_payment"></div>
+            </section>
 
-        <div id="client"></div>
-        <div id="client_not_paying"></div>
-        <div id="completed_payment"></div>
+            <section class="section" aria-labelledby="trash_heading">
+                <div id="client_delete"></div>
+            </section>
 
+            <section class="section" aria-labelledby="archiv_heading">
+                <div id="client_archiv"></div>
+            </section>
+        </main>
 
-        <div id="client_delete"></div>
-        <div id="client_archiv"></div>
+        <dialog id="scanner_dialog" class="scanner-dialog" aria-label="QR-Rechnung scannen">
+            <p id="scanner_status" class="scanner-dialog__status" aria-live="polite"></p>
+            <video id="scanner_video" class="scanner-dialog__video" muted playsinline></video>
+            <canvas id="scanner_canvas" class="sr-only" aria-hidden="true"></canvas>
+            <div class="scanner-dialog__actions">
+                <button type="button" onclick="closeScanner()" class="btn btn--neutral">Abbrechen</button>
+            </div>
+        </dialog>
     </div>
-
-    
-  
-
 </body>
 
 </html>

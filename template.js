@@ -1,148 +1,208 @@
+/** Builds a read-only detail row (label + value) for a client card. */
+function buildDetailRow(label, value) {
+  return `
+    <div class="client-card__row">
+      <span class="client-card__label">${label}</span>
+      <span class="client-card__value">${value}</span>
+    </div>`;
+}
+
+/** Builds an editable input row (label + input) for a client card in edit mode. */
+function buildEditableField(label, inputId, value, type = "text") {
+  return `
+    <div class="client-card__field">
+      <label class="client-form__label" for="${inputId}">${label}</label>
+      <input id="${inputId}" type="${type}" value="${value}" class="client-card__input">
+    </div>`;
+}
+
+/** Builds a single action button for a client card. */
+function buildActionButton(label, onClickCall, variant = "neutral") {
+  return `<button type="button" onclick="${onClickCall}" class="btn btn--${variant}">${label}</button>`;
+}
+
+/** Builds the Save/Cancel button pair shown while a card is in edit mode. */
+function buildEditActions(listName, index) {
+  return `
+    <div class="client-card__actions">
+      ${buildActionButton("Speichern", `saveEdit('${listName}', ${index})`, "primary")}
+      ${buildActionButton("Abbrechen", `cancelEdit('${listName}', ${index})`, "neutral")}
+    </div>`;
+}
+
+/** Builds the "Bearbeiten" button that switches a card into edit mode. */
+function buildEditToggleButton(listName, index, clientName) {
+  const onClickCall = `toggleEdit('${listName}', ${index})`;
+  const label = `Bearbeiten (${clientName})`;
+  return buildActionButton(label, onClickCall, "neutral");
+}
+
+/** Renders the form for creating a new client. */
 function getRandomClientTemplate() {
   return `
-  <div class="form-group">
-        <label for="name_of_client" class="form-label">Name of client:</label>
-        <input id="name_of_client" type="text" placeholder="Name of client" class="form-input">
+    <fieldset class="client-form">
+      <legend class="client-form__legend">Neuer Klient</legend>
+      <button type="button" onclick="openScanner()" aria-haspopup="dialog" class="btn btn--neutral">
+        QR-Rechnung scannen
+      </button>
+      <div class="client-form__group">
+        <label for="name_of_client" class="client-form__label">Name of client:</label>
+        <input id="name_of_client" type="text" placeholder="Name of client" class="client-form__input">
       </div>
-      
-      <div class="form-group">
-        <label for="received_facture" class="form-label">Rechnung erhalten am:</label>
-        <input type="date" id="received_facture" class="form-input">
+      <div class="client-form__group">
+        <label for="received_facture" class="client-form__label">Rechnung erhalten am:</label>
+        <input type="date" id="received_facture" class="client-form__input">
       </div>
-      
-      <div class="form-group">
-        <label for="due_facture" class="form-label">Höhe der Rechnung:</label>
-        <input id="due_facture" type="text" placeholder="Betrag der Rechnung" class="form-input">
+      <div class="client-form__group">
+        <label for="due_facture" class="client-form__label">Höhe der Rechnung:</label>
+        <input id="due_facture" type="text" placeholder="Betrag der Rechnung" class="client-form__input">
       </div>
-      
-      <div class="form-group">
-        <label for="date_for_paying" class="form-label">Zahlbar bis:</label> 
-        <input type="date" id="date_for_paying" class="form-input">
+      <div class="client-form__group">
+        <label for="date_for_paying" class="client-form__label">Zahlbar bis:</label>
+        <input type="date" id="date_for_paying" class="client-form__input">
       </div>
-      <button onclick="moveClientInClient()"  class="btn_next">marked as not payed</button>
-    `
+      ${buildActionButton("Als offen anlegen", "moveClientInClient()", "primary")}
+    </fieldset>`;
 }
 
+/** Renders the read-only body of a "not paying" client card. */
+function buildNotPayingView(notPaying, notPayingIndex) {
+  return `
+    ${buildDetailRow("Name of client", notPaying.clientName)}
+    ${buildDetailRow("Rechnung erhalten am", notPaying.amountDue)}
+    ${buildDetailRow("Höhe der Rechnung", `${notPaying.amountReceived} CHF`)}
+    ${buildDetailRow("Zahlbar bis", notPaying.dueDate)}
+    <div class="client-card__field">
+      <label class="client-form__label" for="is_paying_${notPayingIndex}">Bezahlt am:</label>
+      <input type="date" id="is_paying_${notPayingIndex}" class="client-card__input">
+    </div>
+    <div class="client-card__actions">
+      ${buildActionButton("Marked as payed", `moveToPaying(${notPayingIndex})`, "primary")}
+      ${buildEditToggleButton("notPaying", notPayingIndex, notPaying.clientName)}
+    </div>`;
+}
+
+/** Renders the editable body of a "not paying" client card. */
+function buildNotPayingEdit(notPaying, notPayingIndex) {
+  const prefix = `edit_notPaying_${notPayingIndex}`;
+  return `
+    ${buildEditableField("Name of client", `${prefix}_clientName`, notPaying.clientName)}
+    ${buildEditableField("Rechnung erhalten am", `${prefix}_amountDue`, notPaying.amountDue, "date")}
+    ${buildEditableField("Höhe der Rechnung", `${prefix}_amountReceived`, notPaying.amountReceived)}
+    ${buildEditableField("Zahlbar bis", `${prefix}_dueDate`, notPaying.dueDate, "date")}
+    ${buildEditActions("notPaying", notPayingIndex)}`;
+}
+
+/** Renders a single "not paying" client card, in view or edit mode. */
 function getRandomClientFieldNotPaying(notPaying, notPayingIndex) {
-  return `
-     <br>
-     <h1>Not Paying</h1>
-    <div class="client-info">
-  <div class="client-detail">
-    <strong>Name of client:</strong> <span id="client-name">${notPaying.clientName}</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Rechnung erhalten am:</strong> <span id="received-date">${notPaying.amountDue}</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Höhe der Rechnung:</strong> <span id="due-amount">${notPaying.amountReceived} CHF</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Zahlbar bis:</strong> <span id="due-date">${notPaying.dueDate}</span>
-  </div>
-  
-   <div class="client-detail">
-     <label for="is_paying" class="form-label">Bezahlt am :</label> 
-    <input type="date" id="is_paying_${notPayingIndex}" class="form_input">
-
-  </div>
-  <button onclick="moveToPaying(${notPayingIndex})" class="bnt_move_to_paying">Marked as payed</Button>
-
-</div>
-    `
+  const body = isEditing("notPaying", notPayingIndex)
+    ? buildNotPayingEdit(notPaying, notPayingIndex)
+    : buildNotPayingView(notPaying, notPayingIndex);
+  return `<article class="client-card client-card--not-paying">${body}</article>`;
 }
 
+/** Renders the read-only body of a "paid" client card. */
+function buildPaidView(isAllPaying, ispayedIndex) {
+  return `
+    ${buildDetailRow("Client name", isAllPaying.clientName)}
+    ${buildDetailRow("Invoice received on", isAllPaying.amountDue)}
+    ${buildDetailRow("Invoice amount", `${isAllPaying.amountReceived} CHF`)}
+    ${buildDetailRow("Due date", isAllPaying.dueDate)}
+    ${buildDetailRow("Paid on", isAllPaying.isPaying)}
+    <div class="client-card__actions">
+      ${buildActionButton("Move to Trash", `moveToTrash(${ispayedIndex})`, "danger")}
+      ${buildActionButton("Move to Archiv", `moveToArchiv(${ispayedIndex})`, "neutral")}
+      ${buildEditToggleButton("paid", ispayedIndex, isAllPaying.clientName)}
+    </div>`;
+}
+
+/** Renders the editable body of a "paid" client card. */
+function buildPaidEdit(isAllPaying, ispayedIndex) {
+  const prefix = `edit_paid_${ispayedIndex}`;
+  return `
+    ${buildEditableField("Client name", `${prefix}_clientName`, isAllPaying.clientName)}
+    ${buildEditableField("Invoice received on", `${prefix}_amountDue`, isAllPaying.amountDue, "date")}
+    ${buildEditableField("Invoice amount", `${prefix}_amountReceived`, isAllPaying.amountReceived)}
+    ${buildEditableField("Due date", `${prefix}_dueDate`, isAllPaying.dueDate, "date")}
+    ${buildEditableField("Paid on", `${prefix}_isPaying`, isAllPaying.isPaying, "date")}
+    ${buildEditActions("paid", ispayedIndex)}`;
+}
+
+/** Renders a single "paid" client card, in view or edit mode. */
 function getRandomPaymentComplete(isAllPaying, ispayedIndex) {
+  const body = isEditing("paid", ispayedIndex)
+    ? buildPaidEdit(isAllPaying, ispayedIndex)
+    : buildPaidView(isAllPaying, ispayedIndex);
+  return `<article class="client-card client-card--paid">${body}</article>`;
+}
+
+/** Renders the read-only body of a "trash" client card. */
+function buildTrashView(trashClientItem, trashIndex) {
   return `
-<br>
-<h1>Paid</h1>
-<div class="client-info">
-  <div class="client-detail">
-    <strong>Client name:</strong> <span>${isAllPaying.clientName}</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Invoice received on:</strong> <span>${isAllPaying.amountDue} </span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Invoice amount:</strong> <span>${isAllPaying.amountReceived} CHF</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Due date:</strong> <span>${isAllPaying.dueDate}</span>
-  </div>
-  
-  <div class="client-detail">
-   <strong>Paid on:</strong> <span>${isAllPaying.isPaying}</span>
-  </div>
-
-  <button onclick="moveToTrash(${ispayedIndex})">Move to Trash</button>
-  <button onclick="moveToArchiv(${ispayedIndex})">Move to Archiv</button>
-  
-</div>
-`
+    ${buildDetailRow("Client name", trashClientItem.clientName)}
+    ${buildDetailRow("Invoice received on", trashClientItem.amountDue)}
+    ${buildDetailRow("Invoice amount", `${trashClientItem.amountReceived} CHF`)}
+    ${buildDetailRow("Due date", trashClientItem.dueDate)}
+    ${buildDetailRow("Paid on", trashClientItem.isPaying)}
+    <div class="client-card__actions">
+      ${buildActionButton("Move to Archiv", `moveFromTrashToArchiv(${trashIndex})`, "neutral")}
+      ${buildActionButton("Move back to paid", `moveFromTrashtoPaid(${trashIndex})`, "primary")}
+      ${buildActionButton("Delete Trash", `deleteFromTrash(${trashIndex})`, "danger")}
+      ${buildEditToggleButton("trash", trashIndex, trashClientItem.clientName)}
+    </div>`;
 }
 
+/** Renders the editable body of a "trash" client card. */
+function buildTrashEdit(trashClientItem, trashIndex) {
+  const prefix = `edit_trash_${trashIndex}`;
+  return `
+    ${buildEditableField("Client name", `${prefix}_clientName`, trashClientItem.clientName)}
+    ${buildEditableField("Invoice received on", `${prefix}_amountDue`, trashClientItem.amountDue, "date")}
+    ${buildEditableField("Invoice amount", `${prefix}_amountReceived`, trashClientItem.amountReceived)}
+    ${buildEditableField("Due date", `${prefix}_dueDate`, trashClientItem.dueDate, "date")}
+    ${buildEditableField("Paid on", `${prefix}_isPaying`, trashClientItem.isPaying, "date")}
+    ${buildEditActions("trash", trashIndex)}`;
+}
 
+/** Renders a single "trash" client card, in view or edit mode. */
 function getTrashRandomTemplate(trashClientItem, trashIndex) {
-  return ` 
-  <h1>Trash</h1>
-  <div class="client-info">
-  <div class="client-detail">
-    <strong>Client name:</strong> <span>${trashClientItem.clientName}</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Invoice received on:</strong> <span>${trashClientItem.amountDue}</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Invoice amount:</strong> <span>${trashClientItem.amountReceived} CHF</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Due date:</strong> <span>${trashClientItem.dueDate}</span>
-  </div>
-  
-  <div class="client-detail">
-   <strong>Paid on:</strong> <span>${trashClientItem.isPaying}</span>
-  </div>
-   <button onclick="moveFromTrashToArchiv(${trashIndex})">Move to Archiv</button>
-  <button onclick="moveFromTrashtoPaid(${trashIndex})">Move back to paid</button>
-    <button onclick="deleteFromTrash(${trashIndex})">Delete Trash</button>
-</div>
-  `
+  const body = isEditing("trash", trashIndex)
+    ? buildTrashEdit(trashClientItem, trashIndex)
+    : buildTrashView(trashClientItem, trashIndex);
+  return `<article class="client-card client-card--trash">${body}</article>`;
 }
 
+/** Renders the read-only body of an "archiv" client card. */
+function buildArchivView(archievClientItem, archivIndex) {
+  return `
+    ${buildDetailRow("Client name", archievClientItem.clientName)}
+    ${buildDetailRow("Invoice received on", archievClientItem.amountDue)}
+    ${buildDetailRow("Invoice amount", `${archievClientItem.amountReceived} CHF`)}
+    ${buildDetailRow("Due date", archievClientItem.dueDate)}
+    ${buildDetailRow("Paid on", archievClientItem.isPaying)}
+    <div class="client-card__actions">
+      ${buildActionButton("Move back to Trash", `moveFromArchivToTrash(${archivIndex})`, "neutral")}
+      ${buildActionButton("Move back to paid", `moveFromArchivToPayed(${archivIndex})`, "primary")}
+      ${buildEditToggleButton("archiv", archivIndex, archievClientItem.clientName)}
+    </div>`;
+}
+
+/** Renders the editable body of an "archiv" client card. */
+function buildArchivEdit(archievClientItem, archivIndex) {
+  const prefix = `edit_archiv_${archivIndex}`;
+  return `
+    ${buildEditableField("Client name", `${prefix}_clientName`, archievClientItem.clientName)}
+    ${buildEditableField("Invoice received on", `${prefix}_amountDue`, archievClientItem.amountDue, "date")}
+    ${buildEditableField("Invoice amount", `${prefix}_amountReceived`, archievClientItem.amountReceived)}
+    ${buildEditableField("Due date", `${prefix}_dueDate`, archievClientItem.dueDate, "date")}
+    ${buildEditableField("Paid on", `${prefix}_isPaying`, archievClientItem.isPaying, "date")}
+    ${buildEditActions("archiv", archivIndex)}`;
+}
+
+/** Renders a single "archiv" client card, in view or edit mode. */
 function getArchivRandomTemplate(archievClientItem, archivIndex) {
-  return ` 
-  <h1>Archiv 🗃️</h1>
-  <div class="client-info">
-  <div class="client-detail">
-    <strong>Client name:</strong> <span>${archievClientItem.clientName}</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Invoice received on:</strong> <span>${archievClientItem.amountDue}</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Invoice amount:</strong> <span>${archievClientItem.amountReceived} CHF</span>
-  </div>
-
-  <div class="client-detail">
-    <strong>Due date:</strong> <span>${archievClientItem.dueDate}</span>
-  </div>
-  
-  <div class="client-detail">
-   <strong>Paid on:</strong> <span>${archievClientItem.isPaying}</span>
-  </div>
- <button onclick="moveFromArchivToTrash(${archivIndex})">Move back to Trash</button>
-  <button onclick="moveFromArchivToPayed(${archivIndex})">Move back to paid</button>
-</div>
-  `
+  const body = isEditing("archiv", archivIndex)
+    ? buildArchivEdit(archievClientItem, archivIndex)
+    : buildArchivView(archievClientItem, archivIndex);
+  return `<article class="client-card client-card--archiv">${body}</article>`;
 }
