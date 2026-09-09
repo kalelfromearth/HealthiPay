@@ -309,3 +309,35 @@ body {
         margin: var(--space-md);
     }
 }
+
+/* ========== Status-Widget ========== */
+.status-widget {
+    background: var(--color-surface);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    padding: var(--space-md);
+    margin: var(--space-md);
+}
+
+.status-widget__heading {
+    font-size: 1rem;
+    margin-bottom: var(--space-sm);
+}
+
+.status-widget__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.status-widget__input {
+    flex: 1 1 220px;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.status-widget__answer {
+    margin-top: var(--space-sm);
+    color: var(--color-text-muted);
+}

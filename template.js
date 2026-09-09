@@ -47,7 +47,11 @@ function getRandomClientTemplate() {
       </button>
       <div class="client-form__group">
         <label for="name_of_client" class="client-form__label">Name of client:</label>
-        <input id="name_of_client" type="text" placeholder="Name of client" class="client-form__input">
+        <select id="name_of_client" class="client-form__input">
+          <option value="" disabled selected>Bitte wählen</option>
+          <option value="Andreas Kissner">Andreas Kissner</option>
+          <option value="Leila Kissner">Leila Kissner</option>
+        </select>
       </div>
       <div class="client-form__group">
         <label for="received_facture" class="client-form__label">Rechnung erhalten am:</label>

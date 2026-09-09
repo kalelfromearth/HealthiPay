@@ -36,6 +36,9 @@
   <!-- 8) PWA: Service-Worker-Registrierung -->
   <script src="pwa.js"></script>
 
+  <!-- 8b) Status-Abfrage: einfache Fragen zu Fälligkeiten/Beträgen -->
+  <script src="status.js"></script>
+
   <!-- 9) QR-Rechnung-Scanner: jsQR-Fallback + Scan-Logik -->
   <script src="assets/vendor/jsQR.js"></script>
   <script src="scanner.js"></script>
@@ -51,6 +54,12 @@
 
             <div class="search_btn_box">
                 <button type="button" class="btn btn--ghost">Login</button>
+                <label for="person_filter" class="sr-only">Nach Person filtern</label>
+                <select id="person_filter" class="input_search_field" onchange="setPersonFilter(this.value)">
+                    <option value="all">Alle</option>
+                    <option value="Andreas Kissner">Andreas Kissner</option>
+                    <option value="Leila Kissner">Leila Kissner</option>
+                </select>
                 <label for="search_field" class="sr-only">Klienten durchsuchen</label>
                 <input id="search_field" class="input_search_field" type="text" placeholder="search">
                 <button type="button" id="submit_search" class="btn btn--primary">SEARCH</button>
@@ -60,6 +69,17 @@
         </header>
 
         <main>
+            <section class="status-widget" aria-labelledby="status_heading">
+                <h2 id="status_heading" class="status-widget__heading">Status abfragen</h2>
+                <div class="status-widget__form">
+                    <label for="status_question" class="sr-only">Frage zum Status</label>
+                    <input id="status_question" class="status-widget__input" type="text"
+                        placeholder="z. B. wann ist die nächste Rechnung fällig?">
+                    <button type="button" id="status_ask_btn" class="btn btn--primary">Fragen</button>
+                </div>
+                <p id="status_answer" class="status-widget__answer" role="status" aria-live="polite"></p>
+            </section>
+
             <section aria-labelledby="new_client_heading">
                 <h2 id="new_client_heading" class="sr-only">Neuen Klienten anlegen</h2>
                 <div id="client"></div>
