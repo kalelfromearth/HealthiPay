@@ -84,6 +84,18 @@ function getRandomClientTemplate() {
     </fieldset>`;
 }
 
+/**
+ * Returns today's date in local time as "YYYY-MM-DD" (format of <input type="date">).
+ * Uses local time on purpose – toISOString() would give yesterday's date shortly after midnight.
+ * @returns {string} Today's date, e.g. "2026-11-27".
+ */
+function getTodayIsoDate() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return `${now.getFullYear()}-${month}-${day}`;
+}
+
 /** Renders the read-only body of a "not paying" client card. */
 function buildNotPayingView(notPaying, notPayingIndex) {
   return `
@@ -93,7 +105,7 @@ function buildNotPayingView(notPaying, notPayingIndex) {
     ${buildDetailRow("Zahlbar bis", notPaying.dueDate)}
     <div class="client-card__field">
       <label class="client-form__label" for="is_paying_${notPayingIndex}">Bezahlt am:</label>
-      <input type="date" id="is_paying_${notPayingIndex}" class="client-card__input">
+      <input type="date" id="is_paying_${notPayingIndex}" value="${getTodayIsoDate()}" class="client-card__input">
     </div>
     <div class="client-card__actions">
       ${buildActionButton("Marked as payed", `moveToPaying(${notPayingIndex})`, "primary")}

@@ -14,3 +14,9 @@
 - [Fix] Service Worker umgeht beim Update den HTTP-Cache (cache: "reload")
 - [Fix] Gelöschte Einträge kamen zurück: Löschen speichert sofort, Sync bei visibilitychange/online, Flush bei pagehide
 - [Fix] Offline-Backup überschreibt Firebase nicht mehr ungefragt (Rückfrage beim Reconnect), Backup nach jedem Laden/Speichern aktuell
+- [Git] Commit 11eaa96 auf main gemergt und gepusht
+- [Feature] Scanner-Foto erst ab 40 % Bildbreite des QR-Codes, Hinweis "näher heran halten"
+- [Feature] Scanner-Foto auf QR-Code zugeschnitten (15 % Rand), Button "Foto jetzt aufnehmen"
+- [Fix] Foto-Dialog: Bild passt in den Kasten (max. 75vh), Zoom per Antippen
+- [Feature] "Bezahlt am" ist mit dem heutigen Datum vorausgefüllt
+- [Fix] Mobile: horizontales Scrollen behoben (Header-Suchleiste umbrechend, Karten-Grid min(280px, 100%), min-width: 0)

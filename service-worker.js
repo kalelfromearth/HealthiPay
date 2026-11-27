@@ -1,4 +1,4 @@
-const CACHE_NAME = "myhealthipay-v8";
+const CACHE_NAME = "myhealthipay-v12";
 
 /** Lists every app-shell file that must be available offline. */
 function getShellFiles() {

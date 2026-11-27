@@ -24,34 +24,56 @@ function calcScaledSize(width, height) {
   return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }
 
+/** Extra margin around the QR code when cropping (share of the QR size per side). */
+const QR_CROP_MARGIN = 0.15;
+
 /**
- * Draws an image source scaled onto a canvas and returns it as a compressed JPEG data URL.
+ * Draws a region of an image source scaled onto a canvas and returns a compressed JPEG data URL.
  * @param {CanvasImageSource} source - Video, image or ImageBitmap.
- * @param {number} srcWidth - Natural width of the source.
- * @param {number} srcHeight - Natural height of the source.
+ * @param {{x: number, y: number, width: number, height: number}} rect - Source region to keep.
  * @returns {string} JPEG data URL.
- * @throws {Error} If the source has no size or the canvas cannot be used.
+ * @throws {Error} If the region has no size or the canvas cannot be used.
  */
-function compressToDataUrl(source, srcWidth, srcHeight) {
-  if (!srcWidth || !srcHeight) throw new Error("Bildquelle hat keine Grösse.");
-  const { width, height } = calcScaledSize(srcWidth, srcHeight);
+function compressToDataUrl(source, rect) {
+  if (!rect.width || !rect.height) throw new Error("Bildquelle hat keine Grösse.");
+  const { width, height } = calcScaledSize(rect.width, rect.height);
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   ctx.imageSmoothingQuality = "high";
-  ctx.drawImage(source, 0, 0, width, height);
+  ctx.drawImage(source, rect.x, rect.y, rect.width, rect.height, 0, 0, width, height);
   return canvas.toDataURL("image/jpeg", QR_PHOTO_QUALITY);
 }
 
 /**
- * Captures the current scanner video frame as pending photo for the new client.
+ * Expands a QR bounding box by a margin and clamps it to the frame.
+ * Without a box the whole frame is returned.
+ * @param {object|null} box - QR bounding box in source pixels.
+ * @param {number} frameWidth - Source width.
+ * @param {number} frameHeight - Source height.
+ * @returns {{x: number, y: number, width: number, height: number}} Crop region.
+ */
+function getCropRect(box, frameWidth, frameHeight) {
+  if (!box) return { x: 0, y: 0, width: frameWidth, height: frameHeight };
+  const margin = Math.max(box.width, box.height) * QR_CROP_MARGIN;
+  const x = Math.max(0, box.x - margin);
+  const y = Math.max(0, box.y - margin);
+  const right = Math.min(frameWidth, box.x + box.width + margin);
+  const bottom = Math.min(frameHeight, box.y + box.height + margin);
+  return { x, y, width: right - x, height: bottom - y };
+}
+
+/**
+ * Captures the current scanner video frame (cropped to the QR code) as pending photo.
  * @param {HTMLVideoElement} video - Running scanner video.
+ * @param {object|null} [box=null] - QR bounding box; null keeps the whole frame.
  * @returns {void}
  */
-function captureScannerFrame(video) {
+function captureScannerFrame(video, box = null) {
   try {
-    pendingScanPhoto = compressToDataUrl(video, video.videoWidth, video.videoHeight);
+    const rect = getCropRect(box, video.videoWidth, video.videoHeight);
+    pendingScanPhoto = compressToDataUrl(video, rect);
   } catch (err) {
     pendingScanPhoto = null;
     console.error("Scanner-Foto konnte nicht erstellt werden:", err);
@@ -137,7 +159,7 @@ async function handlePhotoPicked(event) {
   if (!file || !client) return;
   try {
     const bitmap = await createImageBitmap(file);
-    const dataUrl = compressToDataUrl(bitmap, bitmap.width, bitmap.height);
+    const dataUrl = compressToDataUrl(bitmap, getCropRect(null, bitmap.width, bitmap.height));
     if (!(await saveQrPhoto(client.id, dataUrl))) return;
     client.hasQrPhoto = true;
     updateAllViewsAndSave();
