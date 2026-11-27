@@ -48,6 +48,12 @@
 
   <!-- 10) QR-Foto pro Rechnung: aufnehmen, speichern, anzeigen -->
   <script src="qrphoto.js"></script>
+
+  <!-- 11) Duplikat-Erkennung beim Scannen/Anlegen -->
+  <script src="duplicates.js"></script>
+
+  <!-- 12) Datensicherung: Backup herunterladen / einspielen -->
+  <script src="backup.js"></script>
 </head>
 
 
@@ -67,7 +73,7 @@
                     <option value="Leila Kissner">Leila Kissner</option>
                 </select>
                 <label for="search_field" class="sr-only">Klienten durchsuchen</label>
-                <input id="search_field" class="input_search_field" type="text" placeholder="search">
+                <input id="search_field" class="input_search_field" type="search" placeholder="Suche: Name, Praxis, Betrag">
                 <button type="button" id="submit_search" class="btn btn--primary">SEARCH</button>
             </div>
 
@@ -105,6 +111,17 @@
 
             <section class="section" aria-labelledby="archiv_heading">
                 <div id="client_archiv"></div>
+            </section>
+
+            <section class="backup" aria-labelledby="backup_heading">
+                <h2 id="backup_heading" class="section__title">Datensicherung</h2>
+                <p class="backup__text">Speichert alle Rechnungen und QR-Fotos als Datei auf diesem Gerät.</p>
+                <div class="backup__actions">
+                    <button type="button" id="backup_export_btn" class="btn btn--primary">Backup herunterladen</button>
+                    <button type="button" id="backup_import_btn" class="btn btn--neutral">Backup einspielen</button>
+                </div>
+                <label for="backup_file_input" class="sr-only">Backup-Datei auswählen</label>
+                <input id="backup_file_input" class="sr-only" type="file" accept="application/json,.json">
             </section>
         </main>
 

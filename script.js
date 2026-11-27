@@ -133,26 +133,35 @@ function ensureClientIds() {
 
 /**
  * Reads the new-client form fields.
- * @returns {{id: string, clientName: string, amountDue: string, amountReceived: string, dueDate: string}} New client.
+ * Includes the extra QR data (IBAN, reference, currency) of the last scan, if any.
+ * @returns {object} New client.
  */
 function readNewClientForm() {
+    const scan = pendingScanData || {};
     return {
         id: createClientId(),
         clientName: getInputValue("name_of_client"),
         amountDue: getInputValue("received_facture"),
         amountReceived: getInputValue("due_facture"),
-        dueDate: getInputValue("date_for_paying")
+        dueDate: getInputValue("date_for_paying"),
+        creditorName: getInputValue("creditor_name").trim(),
+        iban: scan.iban || "",
+        reference: scan.reference || "",
+        currency: scan.currency || ""
     };
 }
 
 /**
  * Reads the new-client form and adds the client to the "not paying" list.
+ * Warns before creating an invoice that already exists.
  * @returns {void}
  */
 function moveClientInClient() {
     const newClient = readNewClientForm();
     const { clientName, amountDue, amountReceived, dueDate } = newClient;
     if (!contollInputFields(clientName, amountDue, amountReceived, dueDate)) return;
+    if (!confirmIfDuplicate(newClient)) return;
+    pendingScanData = null;
     clients.push(newClient);
     notPayingClients.push(newClient);
     updateAllViewsAndSave();
@@ -252,30 +261,41 @@ function deleteFromArchiv(archivIndex) {
 }
 
 /**
- * Checks whether two client entries describe the same invoice
- * (same id, or same data for old entries whose copies got different ids).
- * @param {object} a - First client.
- * @param {object} b - Second client.
- * @returns {boolean} True if both are the same invoice.
+ * Checks whether an entry of the hidden "clients" log describes the given client.
+ * Old log copies got their own ids on reload, so they are also matched by content.
+ * @param {object} entry - Entry of the clients log.
+ * @param {object} client - Client to delete.
+ * @returns {boolean} True if the entry belongs to the client.
  */
-function isSameClient(a, b) {
-    if (a === b || (a.id && a.id === b.id)) return true;
+function isLogCopyOf(entry, client) {
+    if (entry === client || (client.id && entry.id === client.id)) return true;
     const keys = ["clientName", "amountDue", "amountReceived", "dueDate"];
-    return keys.every((key) => a[key] === b[key]);
+    return keys.every((key) => entry[key] === client[key]);
 }
 
 /**
- * Removes every entry matching the given client from all lists (incl. hidden copies).
+ * Removes the entries of a list for which the predicate returns true.
+ * @param {object[]} list - List (mutated in place).
+ * @param {(entry: object) => boolean} predicate - Removal condition.
+ * @returns {void}
+ */
+function removeWhere(list, predicate) {
+    for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i] && predicate(list[i])) list.splice(i, 1);
+    }
+}
+
+/**
+ * Removes a client from all visible lists (by identity/id only, so other invoices
+ * with the same data stay untouched) and its copies from the hidden clients log.
  * @param {object} client - Client to remove.
  * @returns {void}
  */
 function purgeFromAllLists(client) {
-    const lists = [clients, notPayingClients, paymentCompleteClients, trashClients, archivClients];
-    lists.forEach((list) => {
-        for (let i = list.length - 1; i >= 0; i--) {
-            if (list[i] && isSameClient(list[i], client)) list.splice(i, 1);
-        }
-    });
+    const sameEntry = (entry) => entry === client || (Boolean(client.id) && entry.id === client.id);
+    [notPayingClients, paymentCompleteClients, trashClients, archivClients]
+        .forEach((list) => removeWhere(list, sameEntry));
+    removeWhere(clients, (entry) => isLogCopyOf(entry, client));
 }
 
 /**

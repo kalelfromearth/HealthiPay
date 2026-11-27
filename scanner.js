@@ -1,22 +1,56 @@
 let scannerStream = null;
 let scannerRunning = false;
 
-/** Checks whether the browser supports the native BarcodeDetector API. */
+/** Extra data of the last scan (IBAN, reference …) waiting for the next new client. */
+let pendingScanData = null;
+
+/**
+ * Line numbers of the fields inside a Swiss QR-bill payload (one field per line).
+ * Creditor block: lines 4–10, ultimate creditor: 11–17, debtor block: 20–26.
+ */
+const SWISS_QR_LINES = {
+  iban: 3,
+  creditorName: 5,
+  amount: 18,
+  currency: 19,
+  debtorName: 21,
+  referenceType: 27,
+  reference: 28,
+  message: 29
+};
+
+/**
+ * Checks whether the browser supports the native BarcodeDetector API.
+ * @returns {boolean} True if BarcodeDetector is available.
+ */
 function supportsBarcodeDetector() {
   return "BarcodeDetector" in window;
 }
 
-/** Extracts amount, debtor name and due date from a raw Swiss QR-bill payload. */
+/**
+ * Extracts the relevant fields from a raw Swiss QR-bill payload.
+ * @param {string} text - Raw QR payload.
+ * @returns {object} Parsed invoice data (missing fields are "").
+ */
 function parseSwissQrPayload(text) {
-  const lines = text.split(/\r\n|\r|\n/);
+  const lines = String(text).split(/\r\n|\r|\n/);
+  const field = (name) => (lines[SWISS_QR_LINES[name]] || "").trim();
   return {
-    clientName: lines[21] || "",
-    amountReceived: lines[18] || "",
-    dueDate: parseDueDateFromMessage(lines[29] || "")
+    clientName: field("debtorName"),
+    amountReceived: field("amount"),
+    dueDate: parseDueDateFromMessage(field("message")),
+    creditorName: field("creditorName"),
+    iban: field("iban").replace(/\s+/g, ""),
+    currency: field("currency"),
+    reference: field("referenceType") === "NON" ? "" : field("reference").replace(/\s+/g, "")
   };
 }
 
-/** Finds a "DD.MM.YYYY" date inside a free-text message and converts it to ISO format. */
+/**
+ * Finds a "DD.MM.YYYY" date inside a free-text message and converts it to ISO format.
+ * @param {string} message - Free-text message of the QR bill.
+ * @returns {string} ISO date "YYYY-MM-DD" or "".
+ */
 function parseDueDateFromMessage(message) {
   const match = message.match(/(\d{2})\.(\d{2})\.(\d{4})/);
   if (!match) return "";
@@ -24,19 +58,54 @@ function parseDueDateFromMessage(message) {
   return `${year}-${month}-${day}`;
 }
 
-/** Writes the scanned Swiss QR-bill data into the new-client form fields. */
-function applyScannedData(data) {
-  document.getElementById("name_of_client").value = data.clientName;
-  document.getElementById("due_facture").value = data.amountReceived;
-  document.getElementById("received_facture").value = new Date().toISOString().slice(0, 10);
-  if (data.dueDate) {
-    document.getElementById("date_for_paying").value = data.dueDate;
-  }
+/**
+ * Selects the person option matching the scanned debtor name (case-insensitive).
+ * Leaves the selection unchanged if no option matches.
+ * @param {string} debtorName - Debtor name from the QR bill.
+ * @returns {void}
+ */
+function selectMatchingPerson(debtorName) {
+  const select = document.getElementById("name_of_client");
+  if (!select || !debtorName) return;
+  const wanted = debtorName.toLowerCase();
+  const option = Array.from(select.options).find((opt) => opt.value && opt.value.toLowerCase() === wanted);
+  if (option) select.value = option.value;
 }
 
-/** Sets the visible status message inside the scanner dialog. */
+/**
+ * Writes a value into a form field if the field exists.
+ * @param {string} id - Element id.
+ * @param {string} value - Value to set.
+ * @returns {void}
+ */
+function setFieldValue(id, value) {
+  const field = document.getElementById(id);
+  if (field) field.value = value;
+}
+
+/**
+ * Writes the scanned Swiss QR-bill data into the new-client form and keeps the extra data.
+ * @param {object} data - Parsed QR data.
+ * @returns {void}
+ */
+function applyScannedData(data) {
+  selectMatchingPerson(data.clientName);
+  setFieldValue("due_facture", data.amountReceived);
+  setFieldValue("received_facture", getTodayIsoDate());
+  setFieldValue("creditor_name", data.creditorName);
+  if (data.dueDate) setFieldValue("date_for_paying", data.dueDate);
+  pendingScanData = { iban: data.iban, reference: data.reference, currency: data.currency };
+  showDuplicateWarning(findDuplicateInvoice(data));
+}
+
+/**
+ * Sets the visible status message inside the scanner dialog.
+ * @param {string} message - Status text.
+ * @returns {void}
+ */
 function setScannerStatus(message) {
-  document.getElementById("scanner_status").textContent = message;
+  const status = document.getElementById("scanner_status");
+  if (status) status.textContent = message;
 }
 
 /** Minimum share of the frame width the QR code must fill before the photo is taken. */
@@ -172,6 +241,7 @@ function prepareScannerDialog() {
   scanState.dataApplied = false;
   scanState.lastBox = null;
   pendingScanPhoto = null;
+  pendingScanData = null;
   setScannerStatus("Suche nach QR-Code…");
   document.getElementById("scanner_dialog").showModal();
 }

@@ -5,8 +5,10 @@ Stand: 2026-11-27 · Reihenfolge = Priorität
 ---
 
 ## 0. Offen aus aktueller Arbeit
-- [ ] Commit `feature/qr-photo-quality` → merge in `main` → push (wartet auf "commit ok")
-- [ ] Scanner: "Rechnung erhalten am" mit `getTodayIsoDate()` statt `toISOString()` (falscher Tag zwischen 0–1 Uhr)
+- [x] Commit `feature/qr-photo-quality` → merge in `main`
+- [ ] Push `main` (Login für neue Repo-URL nötig)
+- [ ] Commit `feature/qr-data-backup` → merge → push
+- [x] Scanner: "Rechnung erhalten am" mit `getTodayIsoDate()`
 
 ## 1. Sicherheit (vor neuen Datenfeldern!)
 - [ ] Firebase Auth (Login) einführen – Login-Button im Header ist aktuell ohne Funktion
@@ -16,9 +18,15 @@ Stand: 2026-11-27 · Reihenfolge = Priorität
 - [ ] Personennamen nicht hart im Code (index.html, template.js) → aus Konfiguration/DB laden
 
 ## 2. Zahlungsdaten kopieren (statt Foto scannen)
-- [ ] Beim Scan zusätzlich speichern: IBAN, Referenz, Betrag, Währung, Empfänger (aus Swiss-QR-Payload)
+- [x] Beim Scan zusätzlich speichern: IBAN, Referenz, Währung, Rechnungssteller
 - [ ] Auf der Karte Buttons "IBAN kopieren", "Referenz kopieren", "Betrag kopieren" (Clipboard API, MDN prüfen)
 - [ ] Payload-Zeilen nach offizieller Swiss-QR-Bill-Spezifikation (SIX) prüfen, nicht raten
+
+## 2b. Umgesetzt (feature/qr-data-backup)
+- [x] Duplikat-Erkennung beim Scannen/Anlegen
+- [x] Rechnungssteller aus QR übernehmen, anzeigen, durchsuchbar
+- [x] Backup herunterladen / einspielen
+- [ ] Alte Rechnungen haben keine Referenz → Duplikat-Erkennung dort nur über Betrag+Fälligkeit+Person
 
 ## 3. Rückerstattung Krankenkasse
 - [ ] Neuer Status-Fluss: offen → bezahlt → bei KK eingereicht → erstattet
@@ -54,10 +62,11 @@ Stand: 2026-11-27 · Reihenfolge = Priorität
 - [ ] Push-Erinnerung bei geschlossener App nur mit Server-Komponente → separat entscheiden
 
 ## 7. Offene Bugs aus dem Review
-- [ ] Scanner: Schuldnername aus QR passt oft nicht in das `<select>` → Feld bleibt leer
+- [x] Scanner: Schuldnername wird ohne Gross-/Kleinschreibung der Person zugeordnet
 - [ ] Feldnamen vertauscht: `amountDue` = Datum, `amountReceived` = Betrag → umbenennen inkl. Datenmigration
-- [ ] Suche (SEARCH-Button) und Login-Button ohne Funktion
-- [ ] XSS: Werte unescaped in `innerHTML` (template.js) → escapen
+- [x] Suche funktioniert
+- [ ] Login-Button ohne Funktion (→ Punkt 1)
+- [x] XSS: Werte werden escaped
 - [ ] Sync: gleichzeitige Änderungen auf zwei Geräten → letzter gewinnt (komplettes PUT) → Einzel-Writes pro Rechnung
 
 ## 8. Code-Standard (claude_standard.md)

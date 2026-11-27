@@ -50,6 +50,7 @@ function readEditedFields(listName, index) {
   const prefix = `edit_${listName}_${index}`;
   return {
     clientName: getInputValue(`${prefix}_clientName`),
+    creditorName: getInputValue(`${prefix}_creditorName`).trim(),
     amountDue: getInputValue(`${prefix}_amountDue`),
     amountReceived: getInputValue(`${prefix}_amountReceived`),
     dueDate: getInputValue(`${prefix}_dueDate`),

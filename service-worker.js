@@ -1,4 +1,4 @@
-const CACHE_NAME = "myhealthipay-v12";
+const CACHE_NAME = "myhealthipay-v13";
 
 /** Lists every app-shell file that must be available offline. */
 function getShellFiles() {
@@ -18,6 +18,8 @@ function getShellFiles() {
     "./status.js",
     "./scanner.js",
     "./qrphoto.js",
+    "./duplicates.js",
+    "./backup.js",
     "./assets/vendor/jsQR.js",
     "./assets/image/iconheader.png",
     "./assets/image/icon-192.png",

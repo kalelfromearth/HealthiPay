@@ -20,3 +20,13 @@
 - [Fix] Foto-Dialog: Bild passt in den Kasten (max. 75vh), Zoom per Antippen
 - [Feature] "Bezahlt am" ist mit dem heutigen Datum vorausgefüllt
 - [Fix] Mobile: horizontales Scrollen behoben (Header-Suchleiste umbrechend, Karten-Grid min(280px, 100%), min-width: 0)
+- [Git] Commit 9a43744 auf main gemergt (Push durch Nutzer, Login für neue Repo-URL)
+- [Feature] Scanner liest Rechnungssteller, IBAN, Referenz, Währung; Person wird automatisch gewählt
+- [Feature] Duplikat-Erkennung (Referenz, Fallback Betrag+Fälligkeit+Person/Steller) mit Warnung und Rückfrage
+- [Feature] Feld "Rechnungssteller" in Formular, Karten und Bearbeiten
+- [Feature] Suche im Header funktioniert (live: Name, Steller, Betrag, Daten, Referenz)
+- [Feature] Datensicherung: Backup herunterladen / einspielen (inkl. QR-Fotos, Validierung, Sicherheits-Backup vorher)
+- [Fix] XSS: Werte in Karten/Feldern werden escaped
+- [Fix] Endgültig löschen entfernte auch andere Rechnungen mit gleichen Daten → nur noch per id
+- [Test] Browser-Check 320px/375px mit Stub-Daten: kein horizontales Scrollen
+

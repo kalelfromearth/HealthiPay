@@ -1,18 +1,50 @@
-/** Builds a read-only detail row (label + value) for a client card. */
+/**
+ * Escapes text for safe use inside HTML content and attribute values.
+ * Needed because values come from user input and scanned QR codes.
+ * @param {any} value - Value to escape (null/undefined become "").
+ * @returns {string} Escaped text.
+ */
+function escapeHtml(value) {
+  const map = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+  return String(value ?? "").replace(/[&<>"']/g, (char) => map[char]);
+}
+
+/**
+ * Builds a read-only detail row (label + value) for a client card.
+ * @param {string} label - Row label.
+ * @param {any} value - Row value (escaped).
+ * @returns {string} Row HTML.
+ */
 function buildDetailRow(label, value) {
   return `
     <div class="client-card__row">
       <span class="client-card__label">${label}</span>
-      <span class="client-card__value">${value}</span>
+      <span class="client-card__value">${escapeHtml(value)}</span>
     </div>`;
 }
 
-/** Builds an editable input row (label + input) for a client card in edit mode. */
+/**
+ * Builds the "Rechnungssteller" row, or nothing if the creditor is unknown.
+ * @param {object} client - Client with optional creditorName.
+ * @returns {string} Row HTML or "".
+ */
+function buildCreditorRow(client) {
+  return client.creditorName ? buildDetailRow("Rechnungssteller", client.creditorName) : "";
+}
+
+/**
+ * Builds an editable input row (label + input) for a client card in edit mode.
+ * @param {string} label - Field label.
+ * @param {string} inputId - Input id.
+ * @param {any} value - Current value (escaped).
+ * @param {string} [type="text"] - Input type.
+ * @returns {string} Field HTML.
+ */
 function buildEditableField(label, inputId, value, type = "text") {
   return `
     <div class="client-card__field">
       <label class="client-form__label" for="${inputId}">${label}</label>
-      <input id="${inputId}" type="${type}" value="${value}" class="client-card__input">
+      <input id="${inputId}" type="${type}" value="${escapeHtml(value)}" class="client-card__input">
     </div>`;
 }
 
@@ -33,7 +65,7 @@ function buildEditActions(listName, index) {
 /** Builds the "Bearbeiten" button that switches a card into edit mode. */
 function buildEditToggleButton(listName, index, clientName) {
   const onClickCall = `toggleEdit('${listName}', ${index})`;
-  const label = `Bearbeiten (${clientName})`;
+  const label = `Bearbeiten (${escapeHtml(clientName)})`;
   return buildActionButton(label, onClickCall, "neutral");
 }
 
@@ -69,6 +101,10 @@ function getRandomClientTemplate() {
         </select>
       </div>
       <div class="client-form__group">
+        <label for="creditor_name" class="client-form__label">Rechnungssteller (Arzt, Praxis …):</label>
+        <input id="creditor_name" type="text" placeholder="z. B. Praxis Dr. Muster" class="client-form__input">
+      </div>
+      <div class="client-form__group">
         <label for="received_facture" class="client-form__label">Rechnung erhalten am:</label>
         <input type="date" id="received_facture" class="client-form__input">
       </div>
@@ -80,6 +116,7 @@ function getRandomClientTemplate() {
         <label for="date_for_paying" class="client-form__label">Zahlbar bis:</label>
         <input type="date" id="date_for_paying" class="client-form__input">
       </div>
+      <p id="duplicate_warning" class="client-form__warning" role="alert" hidden></p>
       ${buildActionButton("Als offen anlegen", "moveClientInClient()", "primary")}
     </fieldset>`;
 }
@@ -100,6 +137,7 @@ function getTodayIsoDate() {
 function buildNotPayingView(notPaying, notPayingIndex) {
   return `
     ${buildDetailRow("Name of client", notPaying.clientName)}
+    ${buildCreditorRow(notPaying)}
     ${buildDetailRow("Rechnung erhalten am", notPaying.amountDue)}
     ${buildDetailRow("Höhe der Rechnung", `${notPaying.amountReceived} CHF`)}
     ${buildDetailRow("Zahlbar bis", notPaying.dueDate)}
@@ -119,6 +157,7 @@ function buildNotPayingEdit(notPaying, notPayingIndex) {
   const prefix = `edit_notPaying_${notPayingIndex}`;
   return `
     ${buildEditableField("Name of client", `${prefix}_clientName`, notPaying.clientName)}
+    ${buildEditableField("Rechnungssteller", `${prefix}_creditorName`, notPaying.creditorName)}
     ${buildEditableField("Rechnung erhalten am", `${prefix}_amountDue`, notPaying.amountDue, "date")}
     ${buildEditableField("Höhe der Rechnung", `${prefix}_amountReceived`, notPaying.amountReceived)}
     ${buildEditableField("Zahlbar bis", `${prefix}_dueDate`, notPaying.dueDate, "date")}
@@ -137,6 +176,7 @@ function getRandomClientFieldNotPaying(notPaying, notPayingIndex) {
 function buildPaidView(isAllPaying, ispayedIndex) {
   return `
     ${buildDetailRow("Client name", isAllPaying.clientName)}
+    ${buildCreditorRow(isAllPaying)}
     ${buildDetailRow("Invoice received on", isAllPaying.amountDue)}
     ${buildDetailRow("Invoice amount", `${isAllPaying.amountReceived} CHF`)}
     ${buildDetailRow("Due date", isAllPaying.dueDate)}
@@ -154,6 +194,7 @@ function buildPaidEdit(isAllPaying, ispayedIndex) {
   const prefix = `edit_paid_${ispayedIndex}`;
   return `
     ${buildEditableField("Client name", `${prefix}_clientName`, isAllPaying.clientName)}
+    ${buildEditableField("Rechnungssteller", `${prefix}_creditorName`, isAllPaying.creditorName)}
     ${buildEditableField("Invoice received on", `${prefix}_amountDue`, isAllPaying.amountDue, "date")}
     ${buildEditableField("Invoice amount", `${prefix}_amountReceived`, isAllPaying.amountReceived)}
     ${buildEditableField("Due date", `${prefix}_dueDate`, isAllPaying.dueDate, "date")}
@@ -173,6 +214,7 @@ function getRandomPaymentComplete(isAllPaying, ispayedIndex) {
 function buildTrashView(trashClientItem, trashIndex) {
   return `
     ${buildDetailRow("Client name", trashClientItem.clientName)}
+    ${buildCreditorRow(trashClientItem)}
     ${buildDetailRow("Invoice received on", trashClientItem.amountDue)}
     ${buildDetailRow("Invoice amount", `${trashClientItem.amountReceived} CHF`)}
     ${buildDetailRow("Due date", trashClientItem.dueDate)}
@@ -191,6 +233,7 @@ function buildTrashEdit(trashClientItem, trashIndex) {
   const prefix = `edit_trash_${trashIndex}`;
   return `
     ${buildEditableField("Client name", `${prefix}_clientName`, trashClientItem.clientName)}
+    ${buildEditableField("Rechnungssteller", `${prefix}_creditorName`, trashClientItem.creditorName)}
     ${buildEditableField("Invoice received on", `${prefix}_amountDue`, trashClientItem.amountDue, "date")}
     ${buildEditableField("Invoice amount", `${prefix}_amountReceived`, trashClientItem.amountReceived)}
     ${buildEditableField("Due date", `${prefix}_dueDate`, trashClientItem.dueDate, "date")}
@@ -210,6 +253,7 @@ function getTrashRandomTemplate(trashClientItem, trashIndex) {
 function buildArchivView(archievClientItem, archivIndex) {
   return `
     ${buildDetailRow("Client name", archievClientItem.clientName)}
+    ${buildCreditorRow(archievClientItem)}
     ${buildDetailRow("Invoice received on", archievClientItem.amountDue)}
     ${buildDetailRow("Invoice amount", `${archievClientItem.amountReceived} CHF`)}
     ${buildDetailRow("Due date", archievClientItem.dueDate)}
@@ -228,6 +272,7 @@ function buildArchivEdit(archievClientItem, archivIndex) {
   const prefix = `edit_archiv_${archivIndex}`;
   return `
     ${buildEditableField("Client name", `${prefix}_clientName`, archievClientItem.clientName)}
+    ${buildEditableField("Rechnungssteller", `${prefix}_creditorName`, archievClientItem.creditorName)}
     ${buildEditableField("Invoice received on", `${prefix}_amountDue`, archievClientItem.amountDue, "date")}
     ${buildEditableField("Invoice amount", `${prefix}_amountReceived`, archievClientItem.amountReceived)}
     ${buildEditableField("Due date", `${prefix}_dueDate`, archievClientItem.dueDate, "date")}
