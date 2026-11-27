@@ -64,6 +64,7 @@ async function detectFrame(video, canvas, detector) {
     : detectWithJsQr(video, canvas);
   if (rawValue) {
     setScannerStatus("QR-Code erkannt.");
+    captureScannerFrame(video);
     applyScannedData(parseSwissQrPayload(rawValue));
     closeScanner();
     return;
@@ -73,7 +74,9 @@ async function detectFrame(video, canvas, detector) {
 
 /** Requests camera access and starts streaming into the given video element. */
 async function startCameraStream(video) {
-  scannerStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+  scannerStream = await navigator.mediaDevices.getUserMedia({
+    video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }
+  });
   video.srcObject = scannerStream;
   await video.play();
 }

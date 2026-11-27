@@ -20,6 +20,9 @@
   <!-- 3) Firebase-Fetch-Helfer (loadData/putData/postData/deleteData) -->
   <script src="firebase.js"></script>
 
+  <!-- 3b) LocalStorage-Fallback (Offline/Fehler) -->
+  <script src="localstorage.js"></script>
+
   <!-- 4) Deine Daten-/Arrays + saveAllToFirebase()/loadAllFromFirebase() -->
   <!-- (Dateiname exemplarisch – nimm hier deine tatsächliche Datei) -->
   <script src="script.js"></script>
@@ -42,6 +45,9 @@
   <!-- 9) QR-Rechnung-Scanner: jsQR-Fallback + Scan-Logik -->
   <script src="assets/vendor/jsQR.js"></script>
   <script src="scanner.js"></script>
+
+  <!-- 10) QR-Foto pro Rechnung: aufnehmen, speichern, anzeigen -->
+  <script src="qrphoto.js"></script>
 </head>
 
 
@@ -108,6 +114,19 @@
             <canvas id="scanner_canvas" class="sr-only" aria-hidden="true"></canvas>
             <div class="scanner-dialog__actions">
                 <button type="button" onclick="closeScanner()" class="btn btn--neutral">Abbrechen</button>
+            </div>
+        </dialog>
+
+        <label for="qr_photo_input" class="sr-only">QR-Foto aufnehmen</label>
+        <input id="qr_photo_input" class="sr-only" type="file" accept="image/*" capture="environment">
+
+        <dialog id="photo_dialog" class="photo-dialog" aria-label="QR-Code der Rechnung">
+            <div class="photo-dialog__viewport">
+                <img id="photo_dialog_img" class="photo-dialog__img" alt="Foto des QR-Codes der Rechnung (antippen zum Vergrössern)">
+            </div>
+            <div class="photo-dialog__actions">
+                <button type="button" id="photo_dialog_share" class="btn btn--primary">Speichern / Teilen</button>
+                <button type="button" id="photo_dialog_close" class="btn btn--neutral">Schliessen</button>
             </div>
         </dialog>
     </div>

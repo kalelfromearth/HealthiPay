@@ -37,6 +37,21 @@ function buildEditToggleButton(listName, index, clientName) {
   return buildActionButton(label, onClickCall, "neutral");
 }
 
+/**
+ * Builds the QR-photo buttons of a card: show + replace if a photo exists, otherwise capture.
+ * @param {object} client - Client with id and optional hasQrPhoto flag.
+ * @returns {string} Button HTML (empty if the client has no id).
+ */
+function buildPhotoButtons(client) {
+  if (!client.id) return "";
+  if (!client.hasQrPhoto) {
+    return buildActionButton("QR-Foto aufnehmen", `captureQrPhoto('${client.id}')`, "neutral");
+  }
+  return `
+    ${buildActionButton("QR anzeigen", `showQrPhoto('${client.id}')`, "primary")}
+    ${buildActionButton("Foto ersetzen", `captureQrPhoto('${client.id}')`, "neutral")}`;
+}
+
 /** Renders the form for creating a new client. */
 function getRandomClientTemplate() {
   return `
@@ -83,6 +98,7 @@ function buildNotPayingView(notPaying, notPayingIndex) {
     <div class="client-card__actions">
       ${buildActionButton("Marked as payed", `moveToPaying(${notPayingIndex})`, "primary")}
       ${buildEditToggleButton("notPaying", notPayingIndex, notPaying.clientName)}
+      ${buildPhotoButtons(notPaying)}
     </div>`;
 }
 
@@ -117,6 +133,7 @@ function buildPaidView(isAllPaying, ispayedIndex) {
       ${buildActionButton("Move to Trash", `moveToTrash(${ispayedIndex})`, "danger")}
       ${buildActionButton("Move to Archiv", `moveToArchiv(${ispayedIndex})`, "neutral")}
       ${buildEditToggleButton("paid", ispayedIndex, isAllPaying.clientName)}
+      ${buildPhotoButtons(isAllPaying)}
     </div>`;
 }
 
@@ -151,8 +168,9 @@ function buildTrashView(trashClientItem, trashIndex) {
     <div class="client-card__actions">
       ${buildActionButton("Move to Archiv", `moveFromTrashToArchiv(${trashIndex})`, "neutral")}
       ${buildActionButton("Move back to paid", `moveFromTrashtoPaid(${trashIndex})`, "primary")}
-      ${buildActionButton("Delete Trash", `deleteFromTrash(${trashIndex})`, "danger")}
+      ${buildActionButton("Endgültig löschen", `deleteFromTrash(${trashIndex})`, "danger")}
       ${buildEditToggleButton("trash", trashIndex, trashClientItem.clientName)}
+      ${buildPhotoButtons(trashClientItem)}
     </div>`;
 }
 
@@ -187,7 +205,9 @@ function buildArchivView(archievClientItem, archivIndex) {
     <div class="client-card__actions">
       ${buildActionButton("Move back to Trash", `moveFromArchivToTrash(${archivIndex})`, "neutral")}
       ${buildActionButton("Move back to paid", `moveFromArchivToPayed(${archivIndex})`, "primary")}
+      ${buildActionButton("Endgültig löschen", `deleteFromArchiv(${archivIndex})`, "danger")}
       ${buildEditToggleButton("archiv", archivIndex, archievClientItem.clientName)}
+      ${buildPhotoButtons(archievClientItem)}
     </div>`;
 }
 

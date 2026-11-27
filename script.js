@@ -32,30 +32,56 @@ async function saveAllToFirebase() {
     await putData("clientData", data); // kommt aus firebase.js
 }
 
-/** Loads all client lists from Firebase and replaces the in-memory arrays. */
+/**
+ * Replaces the content of one in-memory list with the given entries.
+ * @param {object[]} list - Target list (mutated in place).
+ * @param {any} entries - Entries from storage; ignored unless an array.
+ * @returns {void}
+ */
+function replaceList(list, entries) {
+    list.length = 0;
+    if (Array.isArray(entries)) list.push(...entries.filter(Boolean));
+}
+
+/**
+ * Replaces all in-memory client lists with the given stored data.
+ * @param {object} data - Stored data with the five list properties.
+ * @returns {void}
+ */
+function applyClientData(data) {
+    replaceList(clients, data.clients);
+    replaceList(notPayingClients, data.notPayingClients);
+    replaceList(paymentCompleteClients, data.paymentCompleteClients);
+    replaceList(trashClients, data.trashClients);
+    replaceList(archivClients, data.archivClients);
+}
+
+/**
+ * Loads all client lists from Firebase and replaces the in-memory arrays.
+ * @returns {Promise<void>}
+ */
 async function loadAllFromFirebase() {
     const data = await loadData("clientData");
-    if (!data) return;
-
-    clients.length = 0;
-    notPayingClients.length = 0;
-    paymentCompleteClients.length = 0;
-    trashClients.length = 0;
-    archivClients.length = 0;
-
-    if (Array.isArray(data.clients)) clients.push(...data.clients);
-    if (Array.isArray(data.notPayingClients)) notPayingClients.push(...data.notPayingClients);
-    if (Array.isArray(data.paymentCompleteClients)) paymentCompleteClients.push(...data.paymentCompleteClients);
-    if (Array.isArray(data.trashClients)) trashClients.push(...data.trashClients);
-    if (Array.isArray(data.archivClients)) archivClients.push(...data.archivClients);
+    if (data) applyClientData(data);
 }
 
 
-/** Bootstraps the app: loads data and renders every list. */
+/**
+ * Bootstraps the app: loads data and renders every list.
+ * @returns {Promise<void>}
+ */
 async function init() {
-    await initClientsData(); // zieht Firebase oder schreibt initiale Daten
+    await initClientsData(); // zieht Firebase oder lädt das lokale Backup
     updateDateTime();
     renderClient();
+    renderAllLists();
+}
+
+/**
+ * Re-renders the four client list sections (not the new-client form).
+ * @returns {void}
+ */
+function renderAllLists() {
     renderClientNotPaying();
     renderCompletedPayment();
     renderTrashClient();
@@ -63,14 +89,14 @@ async function init() {
 }
 
 
-/** Schedules a save and re-renders all five client list views. */
+/**
+ * Schedules a save and re-renders the form and all client lists.
+ * @returns {void}
+ */
 function updateAllViewsAndSave() {
     scheduleSave();
     renderClient();
-    renderClientNotPaying();
-    renderCompletedPayment();
-    renderTrashClient();
-    renderArchivClient();
+    renderAllLists();
 }
 
 
@@ -80,24 +106,57 @@ function getInputValue(id) {
     return input ? input.value : "";
 }
 
-/** Reads the new-client form and adds the client to the "not paying" list. */
-function moveClientInClient() {
-    const clientName = getInputValue("name_of_client");
-    const amountDue = getInputValue("received_facture");
-    const amountReceived = getInputValue("due_facture");
-    const dueDate = getInputValue("date_for_paying");
-    if (!contollInputFields(clientName, amountDue, amountReceived, dueDate)) return;
-    const newClient = {
-        clientName,
-        amountDue,
-        amountReceived,
-        dueDate
+/**
+ * Creates a unique, stable id for a client.
+ * @returns {string} Unique id.
+ */
+function createClientId() {
+    if (window.crypto && typeof crypto.randomUUID === "function") return crypto.randomUUID();
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/**
+ * Gives every client in every list an id if it has none yet (migration of old data).
+ * @returns {boolean} True if at least one id was added.
+ */
+function ensureClientIds() {
+    const lists = [clients, notPayingClients, paymentCompleteClients, trashClients, archivClients];
+    let changed = false;
+    lists.flat().forEach((client) => {
+        if (client && !client.id) {
+            client.id = createClientId();
+            changed = true;
+        }
+    });
+    return changed;
+}
+
+/**
+ * Reads the new-client form fields.
+ * @returns {{id: string, clientName: string, amountDue: string, amountReceived: string, dueDate: string}} New client.
+ */
+function readNewClientForm() {
+    return {
+        id: createClientId(),
+        clientName: getInputValue("name_of_client"),
+        amountDue: getInputValue("received_facture"),
+        amountReceived: getInputValue("due_facture"),
+        dueDate: getInputValue("date_for_paying")
     };
+}
+
+/**
+ * Reads the new-client form and adds the client to the "not paying" list.
+ * @returns {void}
+ */
+function moveClientInClient() {
+    const newClient = readNewClientForm();
+    const { clientName, amountDue, amountReceived, dueDate } = newClient;
+    if (!contollInputFields(clientName, amountDue, amountReceived, dueDate)) return;
     clients.push(newClient);
-    console.log("Klient Aufname ins System", clients);
     notPayingClients.push(newClient);
-    console.log("Klient not paying", notPayingClients);
     updateAllViewsAndSave();
+    attachPendingPhoto(newClient);
 }
 
 /** Marks a "not paying" client as paid and moves it to the paid list. */
@@ -180,17 +239,59 @@ function moveFromArchivToPayed(archivIndex) {
 
 /** Permanently deletes a trashed client after user confirmation. */
 function deleteFromTrash(trashIndex) {
-    if (!confirm("Willst du diesen Eintrag endgültig löschen?")) {
-        return; // Abbruch wenn der User "Abbrechen" klickt
-    }
+    deletePermanently(trashClients[trashIndex]);
+}
 
-    // Element aus dem Array entfernen
-    trashClients.splice(trashIndex, 1);
+/**
+ * Permanently deletes an archived client after user confirmation.
+ * @param {number} archivIndex - Index in the archiv list.
+ * @returns {void}
+ */
+function deleteFromArchiv(archivIndex) {
+    deletePermanently(archivClients[archivIndex]);
+}
 
-    // Änderungen anzeigen und speichern
-    updateAllViewsAndSave();
+/**
+ * Checks whether two client entries describe the same invoice
+ * (same id, or same data for old entries whose copies got different ids).
+ * @param {object} a - First client.
+ * @param {object} b - Second client.
+ * @returns {boolean} True if both are the same invoice.
+ */
+function isSameClient(a, b) {
+    if (a === b || (a.id && a.id === b.id)) return true;
+    const keys = ["clientName", "amountDue", "amountReceived", "dueDate"];
+    return keys.every((key) => a[key] === b[key]);
+}
 
-    console.log("Eintrag dauerhaft gelöscht. Neuer Trash:", trashClients);
+/**
+ * Removes every entry matching the given client from all lists (incl. hidden copies).
+ * @param {object} client - Client to remove.
+ * @returns {void}
+ */
+function purgeFromAllLists(client) {
+    const lists = [clients, notPayingClients, paymentCompleteClients, trashClients, archivClients];
+    lists.forEach((list) => {
+        for (let i = list.length - 1; i >= 0; i--) {
+            if (list[i] && isSameClient(list[i], client)) list.splice(i, 1);
+        }
+    });
+}
+
+/**
+ * Deletes a client for good: all lists, QR photo in Firebase and local backup.
+ * @param {object} client - Client to delete.
+ * @returns {void}
+ */
+function deletePermanently(client) {
+    if (!client) return console.error("Eintrag zum Löschen nicht gefunden.");
+    if (!confirm(`„${client.clientName}“ endgültig aus allen Systemen löschen?`)) return;
+    purgeFromAllLists(client);
+    if (client.hasQrPhoto && client.id) deleteQrPhoto(client.id);
+    editingKeys.clear();
+    renderClient();
+    renderAllLists();
+    forceSaveNow(); // sofort speichern (Firebase + lokales Backup), nicht erst nach 500 ms
 }
 
 

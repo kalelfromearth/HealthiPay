@@ -1,4 +1,4 @@
-const CACHE_NAME = "myhealthipay-v2";
+const CACHE_NAME = "myhealthipay-v8";
 
 /** Lists every app-shell file that must be available offline. */
 function getShellFiles() {
@@ -15,7 +15,9 @@ function getShellFiles() {
     "./edit.js",
     "./localstorage.js",
     "./pwa.js",
+    "./status.js",
     "./scanner.js",
+    "./qrphoto.js",
     "./assets/vendor/jsQR.js",
     "./assets/image/iconheader.png",
     "./assets/image/icon-192.png",
@@ -23,10 +25,15 @@ function getShellFiles() {
   ];
 }
 
-/** Caches the app shell under the current cache version. */
+/**
+ * Caches the app shell under the current cache version.
+ * Bypasses the browser's HTTP cache so updated files are really fetched fresh.
+ * @returns {Promise<void>}
+ */
 async function cacheShell() {
   const cache = await caches.open(CACHE_NAME);
-  await cache.addAll(getShellFiles());
+  const requests = getShellFiles().map((url) => new Request(url, { cache: "reload" }));
+  await cache.addAll(requests);
 }
 
 /** Removes caches from previous app versions. */
